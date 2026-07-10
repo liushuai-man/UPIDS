@@ -61,7 +61,7 @@ export const useUserStore = defineStore('user', () => {
       localStorage.setItem('token', data.token);
       localStorage.setItem('userInfo', JSON.stringify(userInfo.value));
 
-      router.push('/');
+      router.push('/dashboard');
     } catch (error) {
       throw error;
     }

@@ -23,11 +23,11 @@ public interface PipelineMapper extends BaseMapper<Pipeline> {
      * 使用 PostGIS 函数直接获取管线 GeoJSON，绕过类型处理器
      */
     @Select("SELECT p.pipeline_id as \"pipelineId\", p.pipeline_name as \"pipelineName\", " +
-            "p.material_type as \"materialType\", p.diameter, " +
+            "p.material_type as \"materialType\", p.diameter, p.status, " +
             "ST_AsGeoJSON(p.geo_coordinates)::json as geometry, " +
             "COALESCE(dc.defect_count, 0) as \"defectCount\" " +
             "FROM pipeline p LEFT JOIN " +
-            "(SELECT pipeline_id, COUNT(*) as defect_count FROM defect GROUP BY pipeline_id) dc " +
+            "(SELECT pipeline_id, COUNT(*) as defect_count FROM defect WHERE resolved = false GROUP BY pipeline_id) dc " +
             "ON p.pipeline_id = dc.pipeline_id " +
             "WHERE p.geo_coordinates IS NOT NULL")
     List<Map<String, Object>> selectPipelinesWithGeoJSON();

@@ -7,6 +7,7 @@ import com.upids.service.AlertService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -19,6 +20,7 @@ import java.util.Map;
  * 预警控制器
  */
 @Tag(name = "预警管理", description = "预警记录管理接口")
+@Slf4j
 @RestController
 @RequestMapping("/api/alerts")
 @RequiredArgsConstructor
@@ -86,7 +88,10 @@ public class AlertController {
             @RequestParam(defaultValue = "20") Integer pageSize,
             @RequestParam(required = false) String status) {
         Long userId = getCurrentUserId();
-        return Result.success(alertService.getTasksByUser(userId, page, pageSize, status));
+        log.info("getMyTasks called: userId={}, page={}, pageSize={}, status={}", userId, page, pageSize, status);
+        PageResult<AlertRecord> result = alertService.getTasksByUser(userId, page, pageSize, status);
+        log.info("getMyTasks result: total={}, listSize={}", result.getTotal(), result.getList().size());
+        return Result.success(result);
     }
 
     @Operation(summary = "获取预警阈值配置")
@@ -111,6 +116,10 @@ public class AlertController {
         if (authentication != null && authentication.getPrincipal() instanceof Long) {
             return (Long) authentication.getPrincipal();
         }
+        log.warn("getCurrentUserId failed: auth={}, principal={}, principalType={}",
+                authentication != null,
+                authentication != null ? authentication.getPrincipal() : null,
+                authentication != null && authentication.getPrincipal() != null ? authentication.getPrincipal().getClass().getName() : "null");
         return null;
     }
 }

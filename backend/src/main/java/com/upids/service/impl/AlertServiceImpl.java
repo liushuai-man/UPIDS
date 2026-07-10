@@ -9,9 +9,11 @@ import com.upids.common.exception.BusinessException;
 import com.upids.common.result.PageResult;
 import com.upids.entity.AlertRecord;
 import com.upids.entity.Defect;
+import com.upids.entity.Pipeline;
 import com.upids.entity.SysUser;
 import com.upids.mapper.AlertRecordMapper;
 import com.upids.mapper.DefectMapper;
+import com.upids.mapper.PipelineMapper;
 import com.upids.mapper.SysUserMapper;
 import com.upids.service.AlertService;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class AlertServiceImpl extends ServiceImpl<AlertRecordMapper, AlertRecord
 
     private final SysUserMapper sysUserMapper;
     private final DefectMapper defectMapper;
+    private final PipelineMapper pipelineMapper;
 
     /** 运行时可变的预警阈值（初始值从配置读取，可通过API动态修改） */
     private volatile int severityThreshold = 1;
@@ -179,11 +182,34 @@ public class AlertServiceImpl extends ServiceImpl<AlertRecordMapper, AlertRecord
         if (alert == null) {
             throw BusinessException.notFound("预警记录不存在: " + alertId);
         }
+        SysUser assignee = findAvailableUser();
+        if (assignee == null) {
+            throw BusinessException.badRequest("没有可用的维修人员，请先创建普通用户");
+        }
         alert.setStatus("dispatched");
+        alert.setAssignedTo(assignee.getId());
         alert.setDispatchedAt(LocalDateTime.now());
         alert.setIsRead(true);
         updateById(alert);
-        log.info("Alert {} dispatched for repair", alertId);
+
+        // 同步更新管线状态为维修中
+        if (alert.getDefectId() != null) {
+            try {
+                Defect defect = defectMapper.selectById(alert.getDefectId());
+                if (defect != null && defect.getPipelineId() != null) {
+                    Pipeline pipeline = pipelineMapper.selectById(defect.getPipelineId());
+                    if (pipeline != null) {
+                        pipeline.setStatus(3); // 3=维修中
+                        pipelineMapper.updateById(pipeline);
+                        log.info("Pipeline {} status set to repairing", defect.getPipelineId());
+                    }
+                }
+            } catch (Exception e) {
+                log.error("Failed to update pipeline status on dispatch: {}", e.getMessage());
+            }
+        }
+
+        log.info("Alert {} dispatched to user {} ({})", alertId, assignee.getId(), assignee.getUsername());
     }
 
     @Override
@@ -194,6 +220,10 @@ public class AlertServiceImpl extends ServiceImpl<AlertRecordMapper, AlertRecord
         }
         if (!"dispatched".equals(alert.getStatus())) {
             throw BusinessException.badRequest("预警状态不正确，无法完成");
+        }
+        // 校验操作者是否为被分配的用户
+        if (userId != null && alert.getAssignedTo() != null && !userId.equals(alert.getAssignedTo())) {
+            throw BusinessException.badRequest("只有被分配的维修人员才能完成此任务");
         }
         alert.setStatus("completed");
         alert.setCompletedAt(LocalDateTime.now());
@@ -207,6 +237,20 @@ public class AlertServiceImpl extends ServiceImpl<AlertRecordMapper, AlertRecord
                     defect.setResolved(true);
                     defectMapper.updateById(defect);
                     log.info("Defect {} marked as resolved", alert.getDefectId());
+
+                    // 同步更新管线状态为正常
+                    if (defect.getPipelineId() != null) {
+                        try {
+                            Pipeline pipeline = pipelineMapper.selectById(defect.getPipelineId());
+                            if (pipeline != null) {
+                                pipeline.setStatus(1); // 1=正常
+                                pipelineMapper.updateById(pipeline);
+                                log.info("Pipeline {} status set to normal", defect.getPipelineId());
+                            }
+                        } catch (Exception e) {
+                            log.error("Failed to update pipeline {} status: {}", defect.getPipelineId(), e.getMessage());
+                        }
+                    }
                 }
             } catch (Exception e) {
                 log.error("Failed to mark defect {} as resolved: {}", alert.getDefectId(), e.getMessage());

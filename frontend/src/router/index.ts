@@ -32,26 +32,13 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'Layout',
     component: () => import('@/components/Layout.vue'),
-    redirect: (to) => {
-      // 根据用户角色重定向到不同的首页
-      const userStore = useUserStore();
-      if (userStore.userInfo?.role === 'user') {
-        return '/user-dashboard';
-      }
-      return '/dashboard';
-    },
+    redirect: '/dashboard',
     children: [
       {
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('@/views/dashboard/index.vue'),
-        meta: { title: '首页', icon: 'HomeFilled', roles: ['admin'] },
-      },
-      {
-        path: 'user-dashboard',
-        name: 'UserDashboard',
-        component: () => import('@/views/user-dashboard/index.vue'),
-        meta: { title: '首页', icon: 'HomeFilled', roles: ['user'] },
+        meta: { title: '首页', icon: 'HomeFilled' },
       },
       {
         path: 'statistics',

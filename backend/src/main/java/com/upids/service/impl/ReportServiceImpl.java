@@ -42,6 +42,18 @@ public class ReportServiceImpl extends ServiceImpl<RiskReportMapper, RiskReport>
 
     @Override
     public RiskReport generateReport(String regionCode, String reportTitle, String startTime, String endTime) {
+        try {
+            return doGenerateReport(regionCode, reportTitle, startTime, endTime);
+        } catch (NullPointerException e) {
+            log.error("报告生成NPE，regionCode={}, title={}", regionCode, reportTitle, e);
+            throw new com.upids.common.exception.BusinessException("报告生成失败: 空指针异常 - " + e.getMessage());
+        } catch (Exception e) {
+            log.error("报告生成异常，regionCode={}, title={}", regionCode, reportTitle, e);
+            throw new com.upids.common.exception.BusinessException("报告生成失败: " + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()));
+        }
+    }
+
+    private RiskReport doGenerateReport(String regionCode, String reportTitle, String startTime, String endTime) {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime reportStartTime = StringUtils.hasText(startTime) ? parseDateTime(startTime) : now.minusDays(30);
         LocalDateTime reportEndTime = StringUtils.hasText(endTime) ? parseDateTime(endTime) : now;
@@ -50,8 +62,7 @@ public class ReportServiceImpl extends ServiceImpl<RiskReportMapper, RiskReport>
         defectWrapper.ge(Defect::getDetectedAt, reportStartTime);
         defectWrapper.le(Defect::getDetectedAt, reportEndTime);
         if (StringUtils.hasText(regionCode)) {
-            defectWrapper.inSql(Defect::getPipelineId,
-                    "SELECT pipeline_id FROM pipeline WHERE region_code = '" + regionCode + "'");
+            defectWrapper.apply("pipeline_id IN (SELECT pipeline_id FROM pipeline WHERE region_code = {0})", regionCode);
         }
         List<Defect> defects;
         try {
@@ -113,9 +124,9 @@ public class ReportServiceImpl extends ServiceImpl<RiskReportMapper, RiskReport>
                         Collectors.counting()));
         content.put("defectsByType", byType);
 
-        Map<Integer, Long> bySeverity = defects.stream()
+        Map<String, Long> bySeverity = defects.stream()
                 .collect(Collectors.groupingBy(
-                        d -> d.getSeverityLevel() != null ? d.getSeverityLevel() : 0,
+                        d -> String.valueOf(d.getSeverityLevel() != null ? d.getSeverityLevel() : 0),
                         Collectors.counting()));
         content.put("defectsBySeverity", bySeverity);
 
@@ -154,7 +165,7 @@ public class ReportServiceImpl extends ServiceImpl<RiskReportMapper, RiskReport>
                     item.put("defectType", d.getDefectType() != null ? d.getDefectType().getValue() : "unknown");
                     item.put("severityLevel", d.getSeverityLevel());
                     item.put("confidenceScore", d.getConfidenceScore());
-                    item.put("detectedAt", d.getDetectedAt());
+                    item.put("detectedAt", d.getDetectedAt() != null ? d.getDetectedAt().toString() : null);
                     return item;
                 })
                 .collect(Collectors.toList());
@@ -239,8 +250,7 @@ public class ReportServiceImpl extends ServiceImpl<RiskReportMapper, RiskReport>
                 wrapper.ge(Defect::getDetectedAt, dayStart);
                 wrapper.lt(Defect::getDetectedAt, dayEnd);
                 if (StringUtils.hasText(regionCode)) {
-                    wrapper.inSql(Defect::getPipelineId,
-                            "SELECT pipeline_id FROM pipeline WHERE region_code = '" + regionCode + "'");
+                    wrapper.apply("pipeline_id IN (SELECT pipeline_id FROM pipeline WHERE region_code = {0})", regionCode);
                 }
 
                 Long count = defectMapper.selectCount(wrapper);

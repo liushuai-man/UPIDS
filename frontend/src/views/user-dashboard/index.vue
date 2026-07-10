@@ -11,11 +11,19 @@
           <el-icon><Location /></el-icon>
           GIS地图
         </el-button>
-        <el-button type="success" size="large" @click="$router.push('/inspection')">
+        <el-button
+          type="success"
+          size="large"
+          @click="$router.push('/inspection')"
+        >
           <el-icon><Document /></el-icon>
           巡检记录
         </el-button>
-        <el-button type="warning" size="large" @click="$router.push('/my-tasks')">
+        <el-button
+          type="warning"
+          size="large"
+          @click="$router.push('/my-tasks')"
+        >
           <el-icon><Finished /></el-icon>
           维修任务
         </el-button>
@@ -90,10 +98,15 @@
                 <el-tag :type="getLevelTagType(task.alertLevel)" size="small">
                   {{ getLevelLabel(task.alertLevel) }}
                 </el-tag>
-                <span class="task-time">{{ formatTime(task.triggeredAt) }}</span>
+                <span class="task-time">{{
+                  formatTime(task.triggeredAt)
+                }}</span>
               </div>
             </div>
-            <el-empty v-if="!loading && pendingTasks.length === 0" description="暂无待处理任务" />
+            <el-empty
+              v-if="!loading && pendingTasks.length === 0"
+              description="暂无待处理任务"
+            />
           </div>
         </el-card>
       </el-col>
@@ -104,7 +117,11 @@
           <template #header>
             <div class="card-header">
               <span class="card-title">最近巡检记录</span>
-              <el-button type="primary" link @click="$router.push('/inspection')">
+              <el-button
+                type="primary"
+                link
+                @click="$router.push('/inspection')"
+              >
                 查看全部
               </el-button>
             </div>
@@ -137,34 +154,14 @@
               </div>
               <div class="record-time">{{ formatTime(record.createdAt) }}</div>
             </div>
-            <el-empty v-if="!recordLoading && recentRecords.length === 0" description="暂无巡检记录" />
+            <el-empty
+              v-if="!recordLoading && recentRecords.length === 0"
+              description="暂无巡检记录"
+            />
           </div>
         </el-card>
       </el-col>
     </el-row>
-
-    <!-- GIS地图预览 -->
-    <el-card shadow="never" class="map-preview-card">
-      <template #header>
-        <div class="card-header">
-          <span class="card-title">GIS地图概览</span>
-          <el-button type="primary" @click="$router.push('/gis')">
-            进入全屏地图
-            <el-icon><ArrowRight /></el-icon>
-          </el-button>
-        </div>
-      </template>
-      <div class="map-preview" @click="$router.push('/gis')">
-        <div class="map-placeholder">
-          <el-icon :size="48"><Location /></el-icon>
-          <p>点击进入GIS地图查看管线分布</p>
-          <div class="map-stats">
-            <span>管线总数: {{ mapStats.pipelineCount }}</span>
-            <span>缺陷点数: {{ mapStats.defectCount }}</span>
-          </div>
-        </div>
-      </div>
-    </el-card>
   </div>
 </template>
 
@@ -173,7 +170,6 @@ import { ref, reactive, onMounted } from 'vue';
 import { useUserStore } from '@/stores/user';
 import { getMyTasks } from '@/api/alert';
 import { getInspectionList } from '@/api/inspection';
-import { getPipelinesGeoJSON } from '@/api/pipeline';
 import { formatDateTime } from '@/utils/format';
 import {
   Location,
@@ -184,7 +180,6 @@ import {
   CircleCheck,
   Connection,
   Picture,
-  ArrowRight,
 } from '@element-plus/icons-vue';
 
 const userStore = useUserStore();
@@ -202,11 +197,6 @@ const stats = reactive({
   pendingTasks: 0,
   dispatchedTasks: 0,
   completedTasks: 0,
-});
-
-const mapStats = reactive({
-  pipelineCount: 0,
-  defectCount: 0,
 });
 
 const pendingTasks = ref<any[]>([]);
@@ -271,7 +261,11 @@ const fetchStats = async () => {
   loading.value = true;
   try {
     // 获取待处理任务
-    const pendingRes = await getMyTasks({ page: 1, pageSize: 5, status: 'dispatched' });
+    const pendingRes = await getMyTasks({
+      page: 1,
+      pageSize: 5,
+      status: 'dispatched',
+    });
     pendingTasks.value = pendingRes.data.list || [];
     stats.dispatchedTasks = pendingRes.data.total || 0;
 
@@ -280,7 +274,11 @@ const fetchStats = async () => {
     stats.pendingTasks = allRes.data.total || 0;
 
     // 获取已完成数量
-    const completedRes = await getMyTasks({ page: 1, pageSize: 1, status: 'completed' });
+    const completedRes = await getMyTasks({
+      page: 1,
+      pageSize: 1,
+      status: 'completed',
+    });
     stats.completedTasks = completedRes.data.total || 0;
   } catch (error) {
     console.error('获取任务统计失败:', error);
@@ -301,19 +299,9 @@ const fetchRecentRecords = async () => {
   }
 };
 
-const fetchMapStats = async () => {
-  try {
-    const res = await getPipelinesGeoJSON({});
-    mapStats.pipelineCount = res.data.features?.length || 0;
-  } catch (error) {
-    console.error('获取地图统计失败:', error);
-  }
-};
-
 onMounted(() => {
   fetchStats();
   fetchRecentRecords();
-  fetchMapStats();
 });
 </script>
 
@@ -507,46 +495,6 @@ onMounted(() => {
 .task-time,
 .record-time {
   font-size: 12px;
-  color: #909399;
-}
-
-.map-preview-card {
-  border-radius: 8px;
-}
-
-.map-preview {
-  height: 200px;
-  border-radius: 8px;
-  overflow: hidden;
-  cursor: pointer;
-  background: linear-gradient(135deg, #e8f4fd 0%, #d1ecf9 100%);
-  transition: all 0.3s;
-}
-
-.map-preview:hover {
-  transform: scale(1.01);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.map-placeholder {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #409eff;
-}
-
-.map-placeholder p {
-  margin: 12px 0 8px;
-  font-size: 16px;
-  color: #606266;
-}
-
-.map-stats {
-  display: flex;
-  gap: 24px;
-  font-size: 14px;
   color: #909399;
 }
 

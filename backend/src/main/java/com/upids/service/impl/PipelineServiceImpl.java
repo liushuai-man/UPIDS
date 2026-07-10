@@ -10,6 +10,8 @@ import com.upids.common.result.PageResult;
 import com.upids.dto.request.PageRequest;
 import com.upids.dto.request.PipelineQueryRequest;
 import com.upids.entity.Pipeline;
+import com.upids.entity.Defect;
+import com.upids.mapper.DefectMapper;
 import com.upids.mapper.DetectionTaskMapper;
 import com.upids.mapper.InspectionRecordMapper;
 import com.upids.mapper.PipelineMapper;
@@ -39,6 +41,7 @@ import java.util.*;
 public class PipelineServiceImpl extends ServiceImpl<PipelineMapper, Pipeline> implements PipelineService {
 
     private final ObjectMapper objectMapper;
+    private final DefectMapper defectMapper;
     private final DetectionTaskMapper detectionTaskMapper;
     private final InspectionRecordMapper inspectionRecordMapper;
 
@@ -95,13 +98,15 @@ public class PipelineServiceImpl extends ServiceImpl<PipelineMapper, Pipeline> i
         Page<Pipeline> result = page(page, wrapper);
         List<Pipeline> pipelines = result.getRecords();
 
-        // 统计每个管线的缺陷数量
+        // 统计每个管线的未修复缺陷数量
         for (Pipeline p : pipelines) {
             int defectCount = countDefectsByPipelineId(p.getPipelineId());
             p.setDefectCount(defectCount);
-            // 根据缺陷数量自动更新状态
+            // 根据未修复缺陷数量自动更新状态
             if (defectCount > 0 && p.getStatus() == 1) {
-                p.setStatus(2); // 2表示有缺陷
+                p.setStatus(2); // 有未修复缺陷→异常
+            } else if (defectCount == 0 && p.getStatus() == 2) {
+                p.setStatus(1); // 所有缺陷已修复→恢复正常
             }
         }
 
@@ -110,21 +115,15 @@ public class PipelineServiceImpl extends ServiceImpl<PipelineMapper, Pipeline> i
     }
 
     /**
-     * 统计管线的缺陷数量（从detection_task表，排除无缺陷结果）
+     * 统计管线的未修复缺陷数量（从defect表，只统计resolved=false）
      */
     private int countDefectsByPipelineId(String pipelineId) {
-        // 查询该管线的所有已完成任务的检测结果
-        List<Map<String, Object>> results = detectionTaskMapper.selectDefectResultsByPipelineId(pipelineId);
-        int count = 0;
-        for (Map<String, Object> r : results) {
-            String detectionResult = (String) r.get("detection_result");
-            if (detectionResult != null && !"none".equals(detectionResult)
-                    && !"normal".equals(detectionResult)
-                    && !"unknown".equals(detectionResult)) {
-                count++;
-            }
-        }
-        return count;
+        Long count = defectMapper.selectCount(
+                new LambdaQueryWrapper<Defect>()
+                        .eq(Defect::getPipelineId, pipelineId)
+                        .eq(Defect::getResolved, false)
+        );
+        return count.intValue();
     }
 
     @Override

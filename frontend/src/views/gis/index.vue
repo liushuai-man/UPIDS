@@ -66,36 +66,6 @@
 
         <el-divider />
 
-        <div class="panel-title" style="margin-bottom: 12px">缺陷筛选</div>
-
-        <el-form label-position="top" size="small">
-          <el-form-item label="缺陷类型">
-            <el-select
-              v-model="filterDefectType"
-              placeholder="全部类型"
-              clearable
-              @change="onFilterChange"
-            >
-              <el-option label="裂缝" value="crack" />
-              <el-option label="腐蚀" value="corrosion" />
-              <el-option label="断裂" value="fracture" />
-            </el-select>
-          </el-form-item>
-
-          <el-form-item label="严重等级">
-            <el-slider
-              v-model="filterSeverityRange"
-              range
-              :min="1"
-              :max="5"
-              :step="1"
-              show-stops
-              show-tooltip
-              @change="onFilterChange"
-            />
-          </el-form-item>
-        </el-form>
-
         <el-button
           type="primary"
           style="width: 100%; margin-top: 8px"
@@ -350,10 +320,6 @@ const showAlertLayer = ref(false);
 const pipelineOpacity = ref(80);
 const defectOpacity = ref(90);
 
-// 筛选条件
-const filterDefectType = ref('');
-const filterSeverityRange = ref<[number, number]>([1, 5]);
-
 // 数据
 const pipelineData = ref<GeoJSONFeatureCollection | null>(null);
 const defectData = ref<GeoJSONFeatureCollection | null>(null);
@@ -440,11 +406,6 @@ const loadData = async () => {
   try {
     if (showDefectLayer.value) {
       const params: any = bounds ? { ...bounds } : {};
-      if (filterDefectType.value) params.defectType = filterDefectType.value;
-      if (filterSeverityRange.value[0] > 1)
-        params.minSeverity = filterSeverityRange.value[0];
-      if (filterSeverityRange.value[1] < 5)
-        params.maxSeverity = filterSeverityRange.value[1];
       const res = await getDefectsGeoJSON(params);
       defectData.value = res.data;
       stats.defectCount = res.data.features?.length || 0;
@@ -485,10 +446,6 @@ const onStyleChange = () => {
       defectOpacity: defectOpacity.value / 100,
     });
   }
-};
-
-const onFilterChange = () => {
-  debounceLoadData();
 };
 
 const refreshData = () => {

@@ -1,5 +1,6 @@
 <template>
-  <div class="dashboard-container">
+  <UserDashboard v-if="!isAdmin" />
+  <div v-else class="dashboard-container">
     <!-- 统计卡片 -->
     <el-row :gutter="16">
       <el-col :span="6">
@@ -268,8 +269,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { ref, reactive, onMounted, onBeforeUnmount, nextTick, computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { useUserStore } from '@/stores/user';
+import UserDashboard from '@/views/user-dashboard/index.vue';
 import {
   Connection,
   Document,
@@ -291,6 +294,8 @@ import { formatDateTime, formatRelativeTime } from '@/utils/format';
 import './style.css';
 
 const router = useRouter();
+const userStore = useUserStore();
+const isAdmin = computed(() => userStore.userInfo?.role === 'admin');
 
 const summary = reactive({
   pipelineCount: 0,

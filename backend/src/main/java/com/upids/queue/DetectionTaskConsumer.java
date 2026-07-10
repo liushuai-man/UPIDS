@@ -4,8 +4,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.upids.client.PythonDetectClient;
 import com.upids.common.enums.TaskStatusEnum;
-import com.upids.entity.Defect;
 import com.upids.entity.DetectionTask;
+import com.upids.entity.Defect;
+import com.upids.entity.Pipeline;
 import com.upids.entity.InspectionRecord;
 import com.upids.mapper.DefectMapper;
 import com.upids.mapper.DetectionTaskMapper;
@@ -412,6 +413,20 @@ public class DetectionTaskConsumer {
         defect.setDetectedAt(LocalDateTime.now());
         defect.setCreatedAt(LocalDateTime.now());
         defectMapper.insert(defect);
+
+        // 同步更新管线状态为异常
+        if (defect.getPipelineId() != null) {
+            try {
+                Pipeline pipeline = pipelineMapper.selectById(defect.getPipelineId());
+                if (pipeline != null && pipeline.getStatus() != null && pipeline.getStatus() < 2) {
+                    pipeline.setStatus(2); // 2=异常
+                    pipelineMapper.updateById(pipeline);
+                    log.info("Pipeline {} status set to anomaly due to defect {}", defect.getPipelineId(), defect.getDefectId());
+                }
+            } catch (Exception e) {
+                log.error("Failed to update pipeline {} status: {}", defect.getPipelineId(), e.getMessage());
+            }
+        }
 
         // 触发预警判断（独立 try-catch，预警失败不影响缺陷保存和任务状态）
         try {

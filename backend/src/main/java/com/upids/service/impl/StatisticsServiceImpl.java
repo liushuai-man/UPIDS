@@ -77,8 +77,7 @@ public class StatisticsServiceImpl implements StatisticsService {
             defectWrapper.le(Defect::getDetectedAt, endTime + " 23:59:59");
         }
         if (regionCode != null && !regionCode.isBlank()) {
-            defectWrapper.inSql(Defect::getPipelineId, 
-                    "SELECT pipeline_id FROM pipeline WHERE region_code = '" + regionCode + "'");
+            defectWrapper.apply("pipeline_id IN (SELECT pipeline_id FROM pipeline WHERE region_code = {0})", regionCode);
         }
         summary.put("defectCount", defectMapper.selectCount(defectWrapper));
         summary.put("highRiskCount", defectMapper.selectCount(defectWrapper.clone().ge(Defect::getSeverityLevel, 4)));
@@ -211,8 +210,7 @@ public class StatisticsServiceImpl implements StatisticsService {
             wrapper.le(Defect::getDetectedAt, endTime + " 23:59:59");
         }
         if (regionCode != null && !regionCode.isBlank()) {
-            wrapper.inSql(Defect::getPipelineId,
-                    "SELECT pipeline_id FROM pipeline WHERE region_code = '" + regionCode + "'");
+            wrapper.apply("pipeline_id IN (SELECT pipeline_id FROM pipeline WHERE region_code = {0})", regionCode);
         }
     }
 
