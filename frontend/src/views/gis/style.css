@@ -1,0 +1,186 @@
+.gis-page {
+  height: 100%;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+}
+
+.gis-page .control-panel {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 280px;
+  max-height: calc(100vh - 120px);
+  z-index: 1000;
+  transition: opacity 0.3s;
+  overflow: hidden;
+}
+
+.gis-page .control-panel.collapsed {
+  width: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.gis-page .panel-toggle-btn {
+  position: absolute;
+  top: 16px;
+  left: 304px;
+  z-index: 1001;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.gis-page .control-panel.collapsed ~ .panel-toggle-btn {
+  left: 16px;
+}
+
+.gis-page .panel-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  height: calc(100vh - 120px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.gis-page .panel-card :deep(.el-card__header) {
+  flex-shrink: 0;
+  padding: 12px 16px;
+}
+
+.gis-page .panel-card :deep(.el-card__body) {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  padding-bottom: 40px;
+  min-height: 0;
+  /* 隐藏滚动条 - 所有浏览器兼容 */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+
+/* Chrome/Safari/Opera 隐藏滚动条 */
+.gis-page .panel-card :deep(.el-card__body)::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* 强制隐藏所有滚动条 */
+.gis-page .panel-card * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.gis-page .panel-card *::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+.gis-page .panel-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.gis-page .layer-toggle {
+  margin-bottom: 12px;
+}
+
+.gis-page .layer-label {
+  font-size: 13px;
+  color: #606266;
+  margin-bottom: 8px;
+}
+
+.gis-page .layer-options {
+  margin-top: 8px;
+  padding-left: 4px;
+}
+
+.gis-page .opacity-label {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 4px;
+  display: block;
+}
+
+.gis-page .legend {
+  margin-top: 4px;
+}
+
+.gis-page .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.gis-page .legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.gis-page .legend-line {
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.gis-page .data-stats {
+  margin-top: 4px;
+}
+
+.gis-page .stat-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.gis-page .stat-label {
+  color: #606266;
+}
+
+.gis-page .stat-value {
+  font-weight: 600;
+  color: #303133;
+}
+
+.gis-page .map-toolbar {
+  position: absolute;
+  top: 16px;
+  right: 60px;
+  z-index: 1001;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  padding: 4px;
+}
+
+.gis-page .map-area {
+  flex: 1;
+  height: 100%;
+}
+
+.gis-page .dialog-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.gis-page .font-bold {
+  font-weight: 600;
+}
+
+.gis-page .text-danger {
+  color: #f56c6c;
+}
